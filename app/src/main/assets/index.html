@@ -36,6 +36,10 @@ h1,h2,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-sp
 .sm{border:2px solid #fff;border-radius:999px;padding:8px 16px;background:transparent;color:#fff;min-height:44px}
 .sm[aria-pressed=true]{background:#fff;color:var(--ink)}
 button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.modes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mode{border:3px solid #fff;border-radius:18px;padding:10px 22px;background:rgba(255,255,255,.12);color:#fff;font-family:"Lilita One",sans-serif;font-size:clamp(18px,4.2vmin,26px);min-height:52px}
+.mode[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--sun)}
+.diff{display:none;gap:8px;align-items:center}.diff.on{display:flex}
 #help{font-size:13px;opacity:.9;text-align:center;max-width:720px;margin:0}
 #end h2{font-size:clamp(34px,9vmin,64px);margin:0;color:var(--sun);text-shadow:0 4px 0 #b3261e}
 #end img{width:clamp(80px,26vmin,150px);aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:50%;border:5px solid var(--sun)}
@@ -78,16 +82,17 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
 <div class="ov on" id="menu">
   <h1>Snack Attack Fighters</h1>
   <p class="tag">Punches, kicks and tears can wear a fighter down, but only their favourite food can win the round.</p>
+  <div class="modes"><button class="mode" id="m1" aria-pressed="false">1 Player vs Phone</button><button class="mode" id="m2" aria-pressed="true">2 Players</button></div>
+  <div class="diff" id="diff"><span>Phone is:</span><button class="sm" id="dEasy" aria-pressed="true">Easy</button><button class="sm" id="dNorm" aria-pressed="false">Normal</button></div>
   <div class="cols">
     <div class="col p1"><h2>Player 1</h2><div class="picks" id="pick1"></div></div>
     <div class="col p2"><h2 id="p2h">Player 2</h2><div class="picks" id="pick2"></div></div>
   </div>
   <div class="row">
-    <button class="sm" id="cpu" aria-pressed="false">Player 2: friend</button>
     <button class="big" id="go">FIGHT!</button>
     <button class="sm" id="full">Full screen</button>
   </div>
-  <p id="help">Hold the phone sideways. Player 1 uses the left buttons, Player 2 the right. HIT to attack, SUPER for a big move, BLOCK to guard, and the food button throws a snack at your rival. Keyboard: P1 A D W, F hit, G super, S block, H food. P2 arrows, K hit, L super, ↓ block, J food.</p>
+  <p id="help">Hold the phone sideways. Pick 1 Player to fight the phone, or 2 Players to fight a friend. Player 1 uses the left buttons, Player 2 the right. HIT to attack, SUPER for a big move, BLOCK to guard, and the food button throws a snack at your rival. Keyboard: P1 A D W, F hit, G super, S block, H food. P2 arrows, K hit, L super, ↓ block, J food.</p>
 </div>
 
 <div class="ov" id="end">
@@ -158,21 +163,26 @@ for(const t of['choc','steak','burger']){const k=document.createElement('canvas'
 
 /* ---------- menu ---------- */
 const pick=[ 'soko','angelos' ];
-let cpu=false;
+let cpu=false,hard=false;
 function card(k,p){
   const ch=CH[k];
   return `<button class="card${pick[p]===k?' sel':''}" data-p="${p}" data-k="${k}" aria-pressed="${pick[p]===k}"><img class="face" src="${IMG[k]}" alt=""><b>${ch.name}</b><small>${ch.hit}</small><small>weak to <img src="${foodURL[ch.food]}" alt="${ch.foodName}"></small></button>`;
 }
 function drawMenu(){
   for(const p of[0,1])document.getElementById('pick'+(p+1)).innerHTML=ORDER.map(k=>card(k,p)).join('');
-  document.getElementById('p2h').textContent=cpu?'Computer':'Player 2';
-  const b=document.getElementById('cpu');b.textContent=cpu?'Player 2: computer':'Player 2: friend';b.setAttribute('aria-pressed',cpu);
+  document.getElementById('p2h').textContent=cpu?'Phone plays as':'Player 2';
+  document.getElementById('m1').setAttribute('aria-pressed',cpu);document.getElementById('m2').setAttribute('aria-pressed',!cpu);
+  document.getElementById('diff').classList.toggle('on',cpu);
+  document.getElementById('dEasy').setAttribute('aria-pressed',!hard);document.getElementById('dNorm').setAttribute('aria-pressed',hard);
 }
 document.getElementById('menu').addEventListener('click',e=>{
   const c=e.target.closest('.card');if(!c)return;
   pick[+c.dataset.p]=c.dataset.k;sfx('pick');drawMenu();
 });
-document.getElementById('cpu').onclick=()=>{cpu=!cpu;drawMenu()};
+document.getElementById('m1').onclick=()=>{cpu=true;sfx('pick');drawMenu()};
+document.getElementById('m2').onclick=()=>{cpu=false;sfx('pick');drawMenu()};
+document.getElementById('dEasy').onclick=()=>{hard=false;sfx('pick');drawMenu()};
+document.getElementById('dNorm').onclick=()=>{hard=true;sfx('pick');drawMenu()};
 document.getElementById('full').onclick=()=>{
   const d=document.documentElement;
   try{const r=d.requestFullscreen&&d.requestFullscreen();r&&r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}
@@ -426,16 +436,16 @@ function think(f,o,dt){
   const s=inp[1],ai=f.ai,d=Math.abs(o.x-f.x);
   ai.t-=dt;
   if(ai.t>0)return;
-  ai.t=.12+Math.random()*.18;
+  ai.t=hard?.12+Math.random()*.18:.3+Math.random()*.35;
   s.left=s.right=s.block=false;
-  if((o.st==='hit'||o.st==='sup')&&d<260&&Math.random()<.45){s.block=true;ai.t=.35;return}
+  if((o.st==='hit'||o.st==='sup')&&d<260&&Math.random()<(hard?.45:.15)){s.block=true;ai.t=.35;return}
   const want=f.k==='angelos'?80:f.k==='moster'?170:260;
   if(d>want+40){s[o.x>f.x?'right':'left']=true}
   else if(d<want-60&&f.k!=='angelos'&&Math.random()<.5){s[o.x>f.x?'left':'right']=true}
   const r=Math.random();
-  if(f.cdFood<=0&&(o.hp<=24||r<.08)&&d>120)s.foodP=true;
-  else if(f.cdSup<=0&&r<.18&&d<(f.k==='angelos'?320:600))s.supP=true;
-  else if(d<want+60&&r<.45)s.hitP=true;
+  if(f.cdFood<=0&&(o.hp<=24?(hard||r<.35):r<(hard?.08:.03))&&d>120)s.foodP=true;
+  else if(f.cdSup<=0&&r<(hard?.18:.08)&&d<(f.k==='angelos'?320:600))s.supP=true;
+  else if(d<want+60&&r<(hard?.45:.3))s.hitP=true;
   else if(r>.96)s.upP=true;
 }
 
