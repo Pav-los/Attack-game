@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Snack Attack Fighters</title>
-<meta name="claude:search" content="A two-player fighting game for one phone held sideways, with three cartoon kid fighters. Each player picks a fighter and uses on-screen buttons to move, jump, hit, block and fire a super move. Punches and kicks can't finish a fighter: only their favourite food (chocolate, beef or a burger) wins the round. Bright playground arena, best of three rounds. Play two players on one phone, or one player against the phone on easy or normal.">
+<meta name="claude:search" content="A two-player fighting game for one phone held sideways, with three cartoon kid fighters. Each player picks a fighter and uses on-screen buttons to move, jump, hit, block and fire a super move. Punches and kicks can't finish a fighter: only their favourite food (chocolate, beef or a burger) wins the round. Bright playground arena, best of three rounds. Play two players on one phone, or one player against the phone on easy or normal. A second tap game shows one fighter big on screen to tap with your finger, with endless life and a tap counter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +40,15 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
 .mode{border:3px solid #fff;border-radius:18px;padding:10px 22px;background:rgba(255,255,255,.12);color:#fff;font-family:"Lilita One",sans-serif;font-size:clamp(18px,4.2vmin,26px);min-height:52px}
 .mode[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--sun)}
 .diff{display:none;gap:8px;align-items:center}.diff.on{display:flex}
+.games{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.games .mode{font-size:clamp(20px,4.8vmin,30px);padding:10px 26px}
+#menu.tapm .fightonly{display:none!important}#menu:not(.tapm) .taponly{display:none!important}
+.tpicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,620px)}
+.tpicks .card.sel{border-color:var(--sun);transform:translateY(-3px);box-shadow:0 5px 0 #b37b00}
+.tapui{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;display:none;justify-content:space-between;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+.tapui.on{display:flex}.tapui button{pointer-events:auto}
+#tapFood{width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.25);display:grid;place-items:center;padding:0}
+#tapFood img{width:72%;height:72%}
 #help{font-size:13px;opacity:.9;text-align:center;max-width:720px;margin:0}
 #end h2{font-size:clamp(34px,9vmin,64px);margin:0;color:var(--sun);text-shadow:0 4px 0 #b3261e}
 #end img{width:clamp(80px,26vmin,150px);aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:50%;border:5px solid var(--sun)}
@@ -78,21 +87,25 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
   <div class="acts"><b data-k="hit">HIT</b><b data-k="sup">SUPER<i></i></b><b data-k="block">BLOCK</b><b data-k="food"><img alt="Throw food"><i></i></b></div>
 </div>
 <button id="pause">Pause</button>
+<div class="tapui" id="tapui"><button class="sm" id="tapBack" style="background:rgba(13,27,61,.55)">Back</button><button id="tapFood" aria-label="Give food"><img alt=""></button></div>
 
 <div class="ov on" id="menu">
   <h1>Snack Attack Fighters</h1>
   <p class="tag">Punches, kicks and tears can wear a fighter down, but only their favourite food can win the round.</p>
-  <div class="modes"><button class="mode" id="m1" aria-pressed="false">1 Player vs Phone</button><button class="mode" id="m2" aria-pressed="true">2 Players</button></div>
-  <div class="diff" id="diff"><span>Phone is:</span><button class="sm" id="dEasy" aria-pressed="true">Easy</button><button class="sm" id="dNorm" aria-pressed="false">Normal</button></div>
-  <div class="cols">
+  <div class="games"><button class="mode" id="gFight" aria-pressed="true">Fight game</button><button class="mode" id="gTap" aria-pressed="false">Tap game</button></div>
+  <p class="tag taponly">Pick someone big, then tap them with your finger as much as you like. Their life never runs out!</p>
+  <div class="tpicks taponly" id="pickT"></div>
+  <div class="modes fightonly"><button class="mode" id="m1" aria-pressed="false">1 Player vs Phone</button><button class="mode" id="m2" aria-pressed="true">2 Players</button></div>
+  <div class="diff fightonly" id="diff"><span>Phone is:</span><button class="sm" id="dEasy" aria-pressed="true">Easy</button><button class="sm" id="dNorm" aria-pressed="false">Normal</button></div>
+  <div class="cols fightonly">
     <div class="col p1"><h2>Player 1</h2><div class="picks" id="pick1"></div></div>
     <div class="col p2"><h2 id="p2h">Player 2</h2><div class="picks" id="pick2"></div></div>
   </div>
   <div class="row">
-    <button class="big" id="go">FIGHT!</button>
+    <button class="big fightonly" id="go">FIGHT!</button><button class="big taponly" id="tgo">PLAY!</button>
     <button class="sm" id="full">Full screen</button>
   </div>
-  <p id="help">Hold the phone sideways. Pick 1 Player to fight the phone, or 2 Players to fight a friend. Player 1 uses the left buttons, Player 2 the right. HIT to attack, SUPER for a big move, BLOCK to guard, and the food button throws a snack at your rival. Keyboard: P1 A D W, F hit, G super, S block, H food. P2 arrows, K hit, L super, ↓ block, J food.</p>
+  <p id="help" class="fightonly">Hold the phone sideways. Pick 1 Player to fight the phone, or 2 Players to fight a friend. Player 1 uses the left buttons, Player 2 the right. HIT to attack, SUPER for a big move, BLOCK to guard, and the food button throws a snack at your rival. Keyboard: P1 A D W, F hit, G super, S block, H food. P2 arrows, K hit, L super, ↓ block, J food.</p>
 </div>
 
 <div class="ov" id="end">
@@ -110,7 +123,7 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
 <div class="ov" id="rot">
   <div class="phone"></div>
   <h2 class="disp" style="margin:6px 0 0">Turn your phone sideways</h2>
-  <p style="margin:0">Two players share one phone, one on each side.</p>
+  <p style="margin:0">The game fits best with the phone sideways.</p>
   <button class="sm" id="anyway">Play anyway</button>
 </div>
 
@@ -163,13 +176,16 @@ for(const t of['choc','steak','burger']){const k=document.createElement('canvas'
 
 /* ---------- menu ---------- */
 const pick=[ 'soko','angelos' ];
-let cpu=false,hard=false;
+let cpu=false,hard=false,game='fight',tpick='moster';
 function card(k,p){
   const ch=CH[k];
   return `<button class="card${pick[p]===k?' sel':''}" data-p="${p}" data-k="${k}" aria-pressed="${pick[p]===k}"><img class="face" src="${IMG[k]}" alt=""><b>${ch.name}</b><small>${ch.hit}</small><small>weak to <img src="${foodURL[ch.food]}" alt="${ch.foodName}"></small></button>`;
 }
 function drawMenu(){
   for(const p of[0,1])document.getElementById('pick'+(p+1)).innerHTML=ORDER.map(k=>card(k,p)).join('');
+  document.getElementById('pickT').innerHTML=ORDER.map(k=>`<button class="card${tpick===k?' sel':''}" data-t="${k}" aria-pressed="${tpick===k}"><img class="face" src="${IMG[k]}" alt=""><b>${CH[k].name}</b></button>`).join('');
+  document.getElementById('menu').classList.toggle('tapm',game==='tap');
+  document.getElementById('gFight').setAttribute('aria-pressed',game==='fight');document.getElementById('gTap').setAttribute('aria-pressed',game==='tap');
   document.getElementById('p2h').textContent=cpu?'Phone plays as':'Player 2';
   document.getElementById('m1').setAttribute('aria-pressed',cpu);document.getElementById('m2').setAttribute('aria-pressed',!cpu);
   document.getElementById('diff').classList.toggle('on',cpu);
@@ -177,8 +193,10 @@ function drawMenu(){
 }
 document.getElementById('menu').addEventListener('click',e=>{
   const c=e.target.closest('.card');if(!c)return;
-  pick[+c.dataset.p]=c.dataset.k;sfx('pick');drawMenu();
+  if(c.dataset.t)tpick=c.dataset.t;else pick[+c.dataset.p]=c.dataset.k;sfx('pick');drawMenu();
 });
+document.getElementById('gFight').onclick=()=>{game='fight';sfx('pick');drawMenu()};
+document.getElementById('gTap').onclick=()=>{game='tap';sfx('pick');drawMenu()};
 document.getElementById('m1').onclick=()=>{cpu=true;sfx('pick');drawMenu()};
 document.getElementById('m2').onclick=()=>{cpu=false;sfx('pick');drawMenu()};
 document.getElementById('dEasy').onclick=()=>{hard=false;sfx('pick');drawMenu()};
@@ -297,11 +315,12 @@ function setMode(m){
   document.getElementById('pad1').classList.toggle('on',m==='fight');
   document.getElementById('pad2').classList.toggle('on',m==='fight'&&!cpu);
   document.getElementById('pause').classList.toggle('on',m==='fight');
+  document.getElementById('tapui').classList.toggle('on',m==='tap');
   checkRot();
 }
 function setPause(v){paused=v;document.getElementById('paused').classList.toggle('on',v)}
 let rotOK=false;
-function checkRot(){document.getElementById('rot').classList.toggle('on',mode==='fight'&&!rotOK&&innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches)}
+function checkRot(){document.getElementById('rot').classList.toggle('on',(mode==='fight'||mode==='tap')&&!rotOK&&innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches)}
 addEventListener('resize',checkRot);
 document.getElementById('anyway').onclick=()=>{rotOK=true;checkRot()};
 document.getElementById('go').onclick=()=>{ac();sfx('bell');startMatch()};
@@ -447,6 +466,46 @@ function think(f,o,dt){
   else if(f.cdSup<=0&&r<(hard?.18:.08)&&d<(f.k==='angelos'?320:600))s.supP=true;
   else if(d<want+60&&r<(hard?.45:.3))s.hitP=true;
   else if(r>.96)s.upP=true;
+}
+
+/* ---------- tap game ---------- */
+const TB=1.75;let T=null,taps=0,tcombo=0,tlast=0;
+const WORDS={moster:['Waaah!','Sniff!','Hey!','Mama!','Ouchie!'],angelos:['Hi-yah!','Ow!','Hey!','Ninja block!','Not fair!'],soko:['Goal!','Ow!','Hey!','Foul!','Penalty!']};
+const FUN=['Bonk!','Boing!','Pow!','Ouch!','Tickles!','Bop!'];
+function startTap(){
+  T=mkF(0,tpick);T.x=W/2;T.hx=W/2;taps=0;tcombo=0;FX=[];P=[];
+  document.querySelector('#tapFood img').src=foodURL[T.ch.food];
+  ac();sfx('bell');setMode('tap');
+}
+function tapAt(e){
+  if(mode!=='tap'||!T||paused)return;
+  e.preventDefault();ac();
+  const ox=(innerWidth-W*sc)/2,oy=(innerHeight-H*sc)/2,gx=(e.clientX-ox)/sc,gy=(e.clientY-oy)/sc;
+  const now=performance.now();tcombo=now-tlast<450?tcombo+1:1;tlast=now;taps++;
+  if(T.st==='eat'){T.st='idle'}
+  const head=gy<GROUND-180*TB*T.ch.sc;
+  T.face=gx<T.x?-1:1;T.st='hurt';T.t=.28;T.flash=.12;
+  T.x=T.hx+(gx<T.x?1:-1)*(10+Math.random()*16);
+  sfx(head?'kick':'hit');burst(gx,gy,head?'#fff3a0':'#ffd0f0',10);star(gx,gy);shake=Math.max(shake,head?7:4);
+  if(taps%25===0){T.st='sup';T.t=.7;T.fired=true;sfx(T.k==='moster'?'waah':'whoosh');say(W/2,160,T.k==='moster'?'WAAAH!':T.k==='angelos'?'KIAI!':'ROCKET BALL!','#7fd0ff',52)}
+  else if(Math.random()<.45){const w=Math.random()<.5?WORDS[T.k]:FUN;say(gx,gy-50,w[Math.floor(Math.random()*w.length)],head?'#ffd23f':'#fff',head?40:32)}
+  if(T.k==='moster'&&Math.random()<.4)sfx('cry');
+}
+cv.addEventListener('pointerdown',tapAt);
+document.getElementById('tgo').onclick=startTap;
+document.getElementById('tapBack').onclick=()=>{setMode('menu');T=null};
+document.getElementById('tapFood').onclick=()=>{if(!T)return;ac();sfx('yum');T.st='eat';T.t=2.2;T.eat=T.ch.food;hearts(W/2,GROUND-260*TB*T.ch.sc,8);say(W/2,160,'Yum yum!','#ff9ad5',44)};
+function tapFrame(dt){
+  const f=T;f.anim+=dt;f.flash=Math.max(0,f.flash-dt);f.x+=(f.hx-f.x)*Math.min(1,dt*12);
+  if(f.st!=='idle'){f.t-=dt;if(f.t<=0)f.st='idle'}
+  const c=X;c.save();c.translate(f.hx,GROUND);c.scale(TB,TB);c.translate(-f.hx,-GROUND);drawF(f);c.restore();
+  drawFX(dt);
+  // counter + endless life
+  c.fillStyle='rgba(20,33,61,.8)';rr(c,W/2-120,14,240,58,16);c.fill();c.strokeStyle='#ffd23f';c.lineWidth=3;c.stroke();
+  c.textAlign='center';c.fillStyle='#fff';c.font='34px "Lilita One",sans-serif';c.fillText('Taps: '+taps,W/2,56);
+  c.fillStyle='rgba(20,33,61,.75)';rr(c,16,18,210,40,12);c.fill();
+  c.fillStyle='#ff5fa2';c.font='26px "Lilita One",sans-serif';c.textAlign='left';c.fillText('♥ Life: ∞',30,47);
+  if(tcombo>=5&&performance.now()-tlast<600){c.textAlign='right';c.lineWidth=6;c.strokeStyle='#14213d';c.font='40px "Lilita One",sans-serif';c.strokeText(tcombo+' combo!',W-24,56);c.fillStyle='#ffd23f';c.fillText(tcombo+' combo!',W-24,56)}
 }
 
 /* ---------- drawing ---------- */
@@ -611,7 +670,8 @@ function frame(now){
   let sx=0,sy=0;if(shake>0){sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*40)}
   X.setTransform(sc*dpr,0,0,sc*dpr,(ox+sx*sc)*dpr,(oy+sy*sc)*dpr);
   if(bg)X.drawImage(bg,0,0);
-  if(mode!=='menu'&&F[0]){
+  if(mode==='tap'&&T){tapFrame(paused?0:dt)}
+  else if(mode!=='menu'&&F[0]){
     const run=mode==='fight'&&!paused&&!(document.getElementById('rot').classList.contains('on'));
     const d=run?dt:0;
     if(run){
