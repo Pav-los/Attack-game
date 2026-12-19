@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Snack Attack Fighters</title>
-<meta name="claude:search" content="A two-player fighting game for one phone held sideways, with three cartoon kid fighters. Each player picks a fighter and uses on-screen buttons to move, jump, hit, block and fire a super move. Punches and kicks can't finish a fighter: only their favourite food (chocolate, beef or a burger) wins the round. Bright playground arena, best of three rounds. Play two players on one phone, or one player against the phone on easy or normal. A second tap game shows one fighter big on screen to tap with your finger, with endless life and a tap counter.">
+<meta name="claude:search" content="A two-player fighting game for one phone held sideways, with three cartoon kid fighters. Each player picks a fighter and uses on-screen buttons to move, jump, hit, block and fire a super move. Punches and kicks can't finish a fighter: only their favourite food (chocolate, beef or a burger) wins the round. Bright playground arena, best of three rounds. Play two players on one phone, or one player against the phone on easy or normal. A second tap game shows one fighter big on screen to tap with your finger, with endless life and a tap counter. A third food game lets you feed a fighter treats or healthy food: treats make them chubby, healthy food slims them back to normal and then builds muscles.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -42,13 +42,26 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
 .diff{display:none;gap:8px;align-items:center}.diff.on{display:flex}
 .games{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .games .mode{font-size:clamp(20px,4.8vmin,30px);padding:10px 26px}
-#menu.tapm .fightonly{display:none!important}#menu:not(.tapm) .taponly{display:none!important}
+#menu:not(.g-fight) .fightonly,#menu:not(.g-tap) .taponly,#menu:not(.g-feed) .feedonly,#menu.g-fight .pickonly{display:none!important}
 .tpicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,620px)}
 .tpicks .card.sel{border-color:var(--sun);transform:translateY(-3px);box-shadow:0 5px 0 #b37b00}
 .tapui{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;display:none;justify-content:space-between;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
 .tapui.on{display:flex}.tapui button{pointer-events:auto}
 #tapFood{width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.25);display:grid;place-items:center;padding:0}
 #tapFood img{width:72%;height:72%}
+.feedui{position:fixed;inset:0;display:none;pointer-events:none;z-index:5}
+.feedui.on{display:block}.feedui button{pointer-events:auto}
+.feedui .top{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between}
+.feedui .top .sm{background:rgba(13,27,61,.55)}
+.tray{position:absolute;top:54%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:20px;background:rgba(13,27,61,.55);border:3px solid}
+.tray.junk{left:max(10px,env(safe-area-inset-left));border-color:#ff9a3d}
+.tray.good{right:max(10px,env(safe-area-inset-right));border-color:#5fd36b}
+.tray h3{margin:0;font:400 clamp(15px,3.4vmin,20px) "Lilita One",sans-serif;letter-spacing:.5px}
+.tray.junk h3{color:#ffc58a}.tray.good h3{color:#a8f0b0}
+.tray .g{display:grid;grid-template-columns:repeat(2,var(--fb));gap:8px;--fb:clamp(54px,15vmin,76px)}
+.tray .g button{width:var(--fb);height:var(--fb);border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.9);display:grid;place-items:center;padding:0;box-shadow:0 4px 0 rgba(0,0,0,.3);touch-action:manipulation}
+.tray .g button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.tray .g img{width:80%;height:80%;pointer-events:none}
 #help{font-size:13px;opacity:.9;text-align:center;max-width:720px;margin:0}
 #end h2{font-size:clamp(34px,9vmin,64px);margin:0;color:var(--sun);text-shadow:0 4px 0 #b3261e}
 #end img{width:clamp(80px,26vmin,150px);aspect-ratio:1;object-fit:cover;object-position:50% 30%;border-radius:50%;border:5px solid var(--sun)}
@@ -87,14 +100,20 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
   <div class="acts"><b data-k="hit">HIT</b><b data-k="sup">SUPER<i></i></b><b data-k="block">BLOCK</b><b data-k="food"><img alt="Throw food"><i></i></b></div>
 </div>
 <button id="pause">Pause</button>
+<div class="feedui" id="feedui">
+  <div class="top"><button class="sm" id="feedBack">Back</button><button class="sm" id="feedReset">Start over</button></div>
+  <div class="tray junk"><h3>Treats</h3><div class="g" id="trayJunk"></div></div>
+  <div class="tray good"><h3>Healthy</h3><div class="g" id="trayGood"></div></div>
+</div>
 <div class="tapui" id="tapui"><button class="sm" id="tapBack" style="background:rgba(13,27,61,.55)">Back</button><button id="tapFood" aria-label="Give food"><img alt=""></button></div>
 
 <div class="ov on" id="menu">
   <h1>Snack Attack Fighters</h1>
   <p class="tag">Punches, kicks and tears can wear a fighter down, but only their favourite food can win the round.</p>
-  <div class="games"><button class="mode" id="gFight" aria-pressed="true">Fight game</button><button class="mode" id="gTap" aria-pressed="false">Tap game</button></div>
+  <div class="games"><button class="mode" id="gFight" aria-pressed="true">Fight game</button><button class="mode" id="gTap" aria-pressed="false">Tap game</button><button class="mode" id="gFeed" aria-pressed="false">Food game</button></div>
   <p class="tag taponly">Pick someone big, then tap them with your finger as much as you like. Their life never runs out!</p>
-  <div class="tpicks taponly" id="pickT"></div>
+  <p class="tag feedonly">Feed them treats and they get chubby. Feed them healthy food and they slim down, then grow big strong muscles!</p>
+  <div class="tpicks pickonly" id="pickT"></div>
   <div class="modes fightonly"><button class="mode" id="m1" aria-pressed="false">1 Player vs Phone</button><button class="mode" id="m2" aria-pressed="true">2 Players</button></div>
   <div class="diff fightonly" id="diff"><span>Phone is:</span><button class="sm" id="dEasy" aria-pressed="true">Easy</button><button class="sm" id="dNorm" aria-pressed="false">Normal</button></div>
   <div class="cols fightonly">
@@ -102,7 +121,7 @@ button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2
     <div class="col p2"><h2 id="p2h">Player 2</h2><div class="picks" id="pick2"></div></div>
   </div>
   <div class="row">
-    <button class="big fightonly" id="go">FIGHT!</button><button class="big taponly" id="tgo">PLAY!</button>
+    <button class="big fightonly" id="go">FIGHT!</button><button class="big pickonly" id="tgo">PLAY!</button>
     <button class="sm" id="full">Full screen</button>
   </div>
   <p id="help" class="fightonly">Hold the phone sideways. Pick 1 Player to fight the phone, or 2 Players to fight a friend. Player 1 uses the left buttons, Player 2 the right. HIT to attack, SUPER for a big move, BLOCK to guard, and the food button throws a snack at your rival. Keyboard: P1 A D W, F hit, G super, S block, H food. P2 arrows, K hit, L super, ↓ block, J food.</p>
@@ -159,6 +178,36 @@ function drawFood(c,type,s){
     c.fillStyle='#9c3b28';c.beginPath();c.ellipse(-2,2,20,15,-.3,0,7);c.fill();c.stroke();
     c.fillStyle='#c4573f';c.beginPath();c.ellipse(-3,1,13,9,-.3,0,7);c.fill();
     c.strokeStyle='#f6e6d8';c.lineWidth=2.5;c.beginPath();c.ellipse(-2,2,16,11.5,-.3,2.2,4.3);c.stroke();
+  }else if(type==='lolly'){
+    c.fillStyle='#f4f4f4';c.strokeStyle='#888';c.lineWidth=1.5;rr(c,-2.5,2,5,22,2);c.fill();c.stroke();
+    c.fillStyle='#ff5fa2';c.strokeStyle='#8a1f4f';c.lineWidth=2.5;c.beginPath();c.arc(0,-8,15,0,7);c.fill();c.stroke();
+    c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();for(let a=0;a<12.6;a+=.25){const r=a*1.05;c.lineTo(Math.cos(a)*r,-8+Math.sin(a)*r)}c.stroke();
+  }else if(type==='egg'){
+    c.fillStyle='#7a3f1d';c.beginPath();c.ellipse(0,0,15,19,0,0,7);c.fill();
+    c.save();c.clip();c.fillStyle='#e8413a';c.beginPath();c.moveTo(-20,3);for(let i=0;i<=8;i++)c.lineTo(-20+i*5,3+(i%2?-4:0));c.lineTo(20,25);c.lineTo(-20,25);c.fill();
+    c.fillStyle='#ffd23f';for(const[x,y]of[[-8,10],[0,15],[8,9],[-2,7]]){c.beginPath();c.arc(x,y,2,0,7);c.fill()}c.restore();
+    c.strokeStyle='#3b1d0c';c.lineWidth=2.5;c.beginPath();c.ellipse(0,0,15,19,0,0,7);c.stroke();
+    c.fillStyle='rgba(255,255,255,.45)';c.beginPath();c.ellipse(-6,-8,3,6,.3,0,7);c.fill();
+  }else if(type==='fries'){
+    c.fillStyle='#ffd23f';c.strokeStyle='#b38600';c.lineWidth=1.5;
+    for(const[x,h,r]of[[-11,20,-.15],[-6,24,-.05],[-1,22,.04],[4,25,.1],[9,19,.18],[-3,17,-.1],[6,18,.05]]){c.save();c.translate(x,0);c.rotate(r);c.fillRect(-2.5,-h,5,h);c.strokeRect(-2.5,-h,5,h);c.restore()}
+    c.fillStyle='#e8392f';c.strokeStyle='#7a1512';c.lineWidth=2.5;c.beginPath();c.moveTo(-15,-4);c.quadraticCurveTo(0,2,15,-4);c.lineTo(11,20);c.lineTo(-11,20);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#fff';c.beginPath();c.arc(0,9,4,0,7);c.fill();
+  }else if(type==='broc'){
+    c.fillStyle='#9bd36a';c.strokeStyle='#3e7a26';c.lineWidth=2.5;c.beginPath();c.moveTo(-5,-2);c.lineTo(5,-2);c.lineTo(4,20);c.lineTo(-4,20);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#2e9a3e';c.strokeStyle='#1d5e26';
+    for(const[x,y,r]of[[-11,-6,9],[11,-6,9],[0,-13,10],[-5,-1,8],[6,-1,8]]){c.beginPath();c.arc(x,y,r,0,7);c.fill();c.stroke()}
+    c.fillStyle='#4cc25a';for(const[x,y]of[[-12,-9],[-2,-17],[9,-10],[3,-5],[-6,-3]]){c.beginPath();c.arc(x,y,2.5,0,7);c.fill()}
+  }else if(type==='apple'){
+    c.strokeStyle='#5a3a1a';c.lineWidth=3;c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(1,-16,4,-20);c.stroke();
+    c.fillStyle='#4cc25a';c.strokeStyle='#2a6e2a';c.lineWidth=1.5;c.beginPath();c.ellipse(9,-16,7,3.5,-.5,0,7);c.fill();c.stroke();
+    c.fillStyle='#e8322e';c.strokeStyle='#7a1512';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-9);c.bezierCurveTo(-22,-18,-22,16,-6,17);c.quadraticCurveTo(0,19,6,17);c.bezierCurveTo(22,16,22,-18,0,-9);c.fill();c.stroke();
+    c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(-8,-3,3,6,.3,0,7);c.fill();
+  }else if(type==='banana'){
+    c.fillStyle='#ffd83b';c.strokeStyle='#9a7a10';c.lineWidth=2.5;
+    c.beginPath();c.moveTo(-18,-12);c.quadraticCurveTo(-6,24,20,-8);c.quadraticCurveTo(-2,10,-14,-14);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#5a3a1a';c.beginPath();c.arc(-16,-13,2.5,0,7);c.fill();c.beginPath();c.arc(20,-8,2,0,7);c.fill();
+    c.strokeStyle='rgba(154,122,16,.6)';c.lineWidth=1.5;c.beginPath();c.moveTo(-12,-4);c.quadraticCurveTo(-2,12,14,-4);c.stroke();
   }else{
     c.strokeStyle='#5a3312';c.lineWidth=2.5;
     c.fillStyle='#e9a54b';c.beginPath();c.moveTo(-19,10);c.lineTo(19,10);c.lineTo(17,17);c.lineTo(-17,17);c.closePath();c.fill();c.stroke();
@@ -172,7 +221,7 @@ function drawFood(c,type,s){
 }
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
 const foodURL={};
-for(const t of['choc','steak','burger']){const k=document.createElement('canvas');k.width=k.height=96;const c=k.getContext('2d');c.translate(48,50);drawFood(c,t,78);foodURL[t]=k.toDataURL()}
+for(const t of['choc','steak','burger','lolly','egg','fries','broc','apple','banana']){const k=document.createElement('canvas');k.width=k.height=96;const c=k.getContext('2d');c.translate(48,50);drawFood(c,t,78);foodURL[t]=k.toDataURL()}
 
 /* ---------- menu ---------- */
 const pick=[ 'soko','angelos' ];
@@ -184,8 +233,8 @@ function card(k,p){
 function drawMenu(){
   for(const p of[0,1])document.getElementById('pick'+(p+1)).innerHTML=ORDER.map(k=>card(k,p)).join('');
   document.getElementById('pickT').innerHTML=ORDER.map(k=>`<button class="card${tpick===k?' sel':''}" data-t="${k}" aria-pressed="${tpick===k}"><img class="face" src="${IMG[k]}" alt=""><b>${CH[k].name}</b></button>`).join('');
-  document.getElementById('menu').classList.toggle('tapm',game==='tap');
-  document.getElementById('gFight').setAttribute('aria-pressed',game==='fight');document.getElementById('gTap').setAttribute('aria-pressed',game==='tap');
+  for(const g of['fight','tap','feed'])document.getElementById('menu').classList.toggle('g-'+g,game===g);
+  document.getElementById('gFight').setAttribute('aria-pressed',game==='fight');document.getElementById('gTap').setAttribute('aria-pressed',game==='tap');document.getElementById('gFeed').setAttribute('aria-pressed',game==='feed');
   document.getElementById('p2h').textContent=cpu?'Phone plays as':'Player 2';
   document.getElementById('m1').setAttribute('aria-pressed',cpu);document.getElementById('m2').setAttribute('aria-pressed',!cpu);
   document.getElementById('diff').classList.toggle('on',cpu);
@@ -197,6 +246,7 @@ document.getElementById('menu').addEventListener('click',e=>{
 });
 document.getElementById('gFight').onclick=()=>{game='fight';sfx('pick');drawMenu()};
 document.getElementById('gTap').onclick=()=>{game='tap';sfx('pick');drawMenu()};
+document.getElementById('gFeed').onclick=()=>{game='feed';sfx('pick');drawMenu()};
 document.getElementById('m1').onclick=()=>{cpu=true;sfx('pick');drawMenu()};
 document.getElementById('m2').onclick=()=>{cpu=false;sfx('pick');drawMenu()};
 document.getElementById('dEasy').onclick=()=>{hard=false;sfx('pick');drawMenu()};
@@ -232,6 +282,10 @@ function sfx(n){
     case'chop':noise(.08,.15);tone(500,.08,'square',200,.06);break;
     case'yum':tone(523,.1,'triangle',523,.12);tone(659,.1,'triangle',659,.12,.1);tone(784,.2,'triangle',784,.12,.2);break;
     case'ko':tone(400,.6,'square',90,.1);break;
+    case'crunch':noise(.07,.2);noise(.07,.16);tone(1200,.05,'square',600,.04);break;
+    case'burp':tone(110,.35,'sawtooth',70,.12);break;
+    case'flex':tone(330,.12,'square',330,.06);tone(440,.12,'square',440,.06,.1);tone(660,.25,'square',880,.07,.2);break;
+    case'tada':tone(523,.12,'triangle',523,.12);tone(659,.12,'triangle',659,.12,.12);tone(784,.12,'triangle',784,.12,.24);tone(1047,.4,'triangle',1047,.13,.36);break;
     case'bell':tone(880,.5,'triangle',880,.12);tone(1320,.5,'sine',1320,.06);break;
   }
 }
@@ -316,11 +370,12 @@ function setMode(m){
   document.getElementById('pad2').classList.toggle('on',m==='fight'&&!cpu);
   document.getElementById('pause').classList.toggle('on',m==='fight');
   document.getElementById('tapui').classList.toggle('on',m==='tap');
+  document.getElementById('feedui').classList.toggle('on',m==='feed');
   checkRot();
 }
 function setPause(v){paused=v;document.getElementById('paused').classList.toggle('on',v)}
 let rotOK=false;
-function checkRot(){document.getElementById('rot').classList.toggle('on',(mode==='fight'||mode==='tap')&&!rotOK&&innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches)}
+function checkRot(){document.getElementById('rot').classList.toggle('on',(mode==='fight'||mode==='tap'||mode==='feed')&&!rotOK&&innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches)}
 addEventListener('resize',checkRot);
 document.getElementById('anyway').onclick=()=>{rotOK=true;checkRot()};
 document.getElementById('go').onclick=()=>{ac();sfx('bell');startMatch()};
@@ -492,7 +547,7 @@ function tapAt(e){
   if(T.k==='moster'&&Math.random()<.4)sfx('cry');
 }
 cv.addEventListener('pointerdown',tapAt);
-document.getElementById('tgo').onclick=startTap;
+document.getElementById('tgo').onclick=()=>game==='feed'?startFeed():startTap();
 document.getElementById('tapBack').onclick=()=>{setMode('menu');T=null};
 document.getElementById('tapFood').onclick=()=>{if(!T)return;ac();sfx('yum');T.st='eat';T.t=2.2;T.eat=T.ch.food;hearts(W/2,GROUND-260*TB*T.ch.sc,8);say(W/2,160,'Yum yum!','#ff9ad5',44)};
 function tapFrame(dt){
@@ -506,6 +561,86 @@ function tapFrame(dt){
   c.fillStyle='rgba(20,33,61,.75)';rr(c,16,18,210,40,12);c.fill();
   c.fillStyle='#ff5fa2';c.font='26px "Lilita One",sans-serif';c.textAlign='left';c.fillText('♥ Life: ∞',30,47);
   if(tcombo>=5&&performance.now()-tlast<600){c.textAlign='right';c.lineWidth=6;c.strokeStyle='#14213d';c.font='40px "Lilita One",sans-serif';c.strokeText(tcombo+' combo!',W-24,56);c.fillStyle='#ffd23f';c.fillText(tcombo+' combo!',W-24,56)}
+}
+
+/* ---------- food game ---------- */
+const FB=1.42,JUNK=[['lolly','sweets'],['choc','chocolate'],['egg','chocolate egg'],['fries','chips']],GOOD=[['broc','vegetables'],['steak','steak'],['apple','apple'],['banana','banana']];
+const BASEKG={moster:13,angelos:27,soko:29};
+let FD=null;
+function trayHTML(list){return list.map(([t,n])=>`<button data-f="${t}" aria-label="Give ${n}"><img src="${foodURL[t]}" alt=""></button>`).join('')}
+document.getElementById('trayJunk').innerHTML=trayHTML(JUNK);
+document.getElementById('trayGood').innerHTML=trayHTML(GOOD);
+function startFeed(){
+  const f=mkF(0,tpick);f.face=1;FD={f,L:0,disp:0,fly:[],y:GROUND-16};FX=[];P=[];
+  ac();sfx('bell');setMode('feed');say(W/2,200,'Feed me!','#ffd23f',44);
+}
+function feedStatus(L){return L<=-8?'Very round!':L<=-4?'Chubby':L<0?'A bit chubby':L===0?'Normal':L<5?'Getting strong':L<10?'Strong':'Super strong!'}
+function mouth(){const f=FD.f,s=FB*f.ch.sc;return[W/2+18*s,FD.y-170*s]}
+function giveFood(t,btn){
+  if(mode!=='feed'||!FD)return;ac();sfx('whoosh');
+  const r=btn.getBoundingClientRect(),ox=(innerWidth-W*sc)/2,oy=(innerHeight-H*sc)/2;
+  const sx=(r.left+r.width/2-ox)/sc,sy=(r.top+r.height/2-oy)/sc;
+  FD.fly.push({t,x0:sx,y0:sy,age:0,good:GOOD.some(g=>g[0]===t)});
+}
+document.getElementById('feedui').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)giveFood(b.dataset.f,b)});
+document.getElementById('feedBack').onclick=()=>{setMode('menu');FD=null};
+document.getElementById('feedReset').onclick=()=>{if(!FD)return;FD.L=0;FD.disp=0;FD.f.st='idle';FD.fly=[];sfx('pick');say(W/2,150,'Back to normal','#fff',36)};
+function pickW(a){return a[Math.floor(Math.random()*a.length)]}
+function ate(it){
+  const f=FD.f,old=FD.L,[mx,my]=mouth();
+  f.st='eat';f.t=1.1;f.eat=it.t;f.after=null;
+  if(it.good){
+    sfx('crunch');burst(mx,my,'#8fe08a',8,160);
+    if(old>=10){say(mx,my-90,pickW(['Already super strong!','Max muscles!']),'#8fd3ff',32);f.after='flex';return}
+    FD.L++;const L=FD.L;
+    if(L===0){setTimeout(()=>sfx('tada'),300);hearts(W/2,FD.y-250*FB*f.ch.sc,10);say(W/2,150,'Normal again!','#5fd36b',50)}
+    else if(L<0)say(mx,my-90,pickW(['Crunch!','Lighter!','Healthy!','Good choice!']),'#a8f0b0',36);
+    else if(L===10){say(W/2,150,'SUPER STRONG!','#8fd3ff',54);setTimeout(()=>sfx('tada'),300)}
+    else say(mx,my-90,pickW(['Stronger!','Muscles!','Power up!','Look at me!']),'#8fd3ff',36);
+    if(L>0)f.after='flex';
+  }else{
+    sfx('yum');hearts(mx,my-20,4);
+    if(old<=-10){say(mx,my-90,pickW(["I can't eat any more!",'Too full!']),'#ff9a3d',32);f.after='sad';setTimeout(()=>sfx('burp'),700);return}
+    FD.L--;const L=FD.L;
+    if(L>=0)say(mx,my-90,pickW(['Muscles shrinking...','Less strong...']),'#ffc58a',30);
+    else if(L>=-3)say(mx,my-90,pickW(['Yummy!','Sweet!','Mmm!']),'#ff9ad5',36);
+    else if(L>=-7){say(mx,my-90,pickW(['Getting chubby!','My tummy!','Burp!']),'#ff9a3d',34);if(Math.random()<.4)setTimeout(()=>sfx('burp'),600)}
+    else{say(mx,my-90,pickW(['So full...','So heavy...','Oof!']),'#ff9a3d',34);setTimeout(()=>sfx('burp'),600);f.after='sad'}
+  }
+}
+function feedFrame(dt){
+  const f=FD.f;f.anim+=dt;f.flash=Math.max(0,f.flash-dt);f.x=W/2;f.y=FD.y;
+  FD.disp+=(FD.L-FD.disp)*Math.min(1,dt*3);
+  f.fat=Math.max(0,-FD.disp)/10;f.mus=Math.max(0,FD.disp)/10;
+  if(f.st!=='idle'){f.t-=dt;if(f.t<=0){if(f.after){f.st=f.after;f.t=1;f.after=null;if(f.st==='flex')sfx('flex')}else f.st='idle'}}
+  const c=X;
+  // bathroom scale
+  const kg=BASEKG[f.k]+(FD.disp<0?-FD.disp*1.6:FD.disp*.7);
+  c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(W/2,GROUND+4,120,10,0,0,7);c.fill();
+  c.fillStyle='#f4f6f8';c.strokeStyle='#14213d';c.lineWidth=4;rr(c,W/2-110,FD.y-4,220,26,12);c.fill();c.stroke();
+  c.save();c.translate(f.hx||W/2,FD.y);c.scale(FB,FB);c.translate(-W/2,-FD.y);drawF(f);c.restore();
+  c.fillStyle='#14213d';rr(c,W/2-46,FD.y+2,92,24,7);c.fill();
+  c.fillStyle='#7dffa0';c.font='20px "Lilita One",sans-serif';c.textAlign='center';c.fillText(kg.toFixed(1)+' kg',W/2,FD.y+22);
+  // flying food
+  const [mx,my]=mouth();
+  for(const it of FD.fly){it.age+=dt;const p=Math.min(1,it.age/.5),x=it.x0+(mx-it.x0)*p,y=it.y0+(my-it.y0)*p-Math.sin(p*Math.PI)*120;
+    c.save();c.translate(x,y);c.rotate(it.age*8);drawFood(c,it.t,50);c.restore();if(p>=1)it.done=true}
+  for(const it of FD.fly)if(it.done)ate(it);
+  FD.fly=FD.fly.filter(it=>!it.done);
+  drawFX(dt);
+  // meter
+  const mw=Math.min(460,W*.42),m0=W/2-mw/2,top=14;
+  c.fillStyle='rgba(20,33,61,.8)';rr(c,m0-14,top,mw+28,84,16);c.fill();
+  const g=c.createLinearGradient(m0,0,m0+mw,0);g.addColorStop(0,'#ff8a3d');g.addColorStop(.5,'#43c463');g.addColorStop(1,'#2f9bff');
+  c.fillStyle=g;rr(c,m0,top+30,mw,16,8);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+  c.fillStyle='#fff';c.fillRect(W/2-1.5,top+26,3,24);
+  c.font='16px "Lilita One",sans-serif';c.fillStyle='#ffc58a';c.textAlign='left';c.fillText('Chubby',m0,top+22);
+  c.fillStyle='#a8f0b0';c.textAlign='center';c.fillText('Normal',W/2,top+22);
+  c.fillStyle='#b8d2ff';c.textAlign='right';c.fillText('Strong',m0+mw,top+22);
+  const px=W/2+FD.disp/10*mw/2;
+  c.fillStyle='#ffd23f';c.strokeStyle='#14213d';c.lineWidth=3;c.beginPath();c.moveTo(px,top+50);c.lineTo(px-9,top+64);c.lineTo(px+9,top+64);c.closePath();c.fill();c.stroke();
+  c.font='17px "Lilita One",sans-serif';c.textAlign='center';c.lineWidth=4;
+  const stx=f.ch.name+': '+feedStatus(FD.L);c.strokeStyle='#14213d';c.strokeText(stx,W/2,top+80);c.fillStyle='#fff';c.fillText(stx,W/2,top+80);
 }
 
 /* ---------- drawing ---------- */
@@ -540,34 +675,62 @@ function drawF(f){
   if(st==='throw'){const p=Math.min(1,f.t/.2);ra=-2.4+p*2.2;la=2.2}
   if(st==='eat'){ra=-1.9+Math.sin(t*14)*.15;la=-1.6;bob=Math.sin(t*14)*2}
   if(st==='win'){la=-2.0;ra=-1.1;bob=-Math.abs(Math.sin(t*8))*14}
+  if(st==='flex'){la=-2.35+Math.sin(t*10)*.08;ra=-.8-Math.sin(t*10)*.08;bob=-2}
+  if(st==='sad'){la=2.0;ra=1.5;rot=.05;bob=3}
+  if(f.fat)bob*=1-f.fat*.5;
+  if(f.mus>.2&&st==='idle'){la=2.3;ra=.85}
   if(st==='ko'){rot=f.koFood?0:-1.45;if(f.koFood){ll=.2;rl=.1;la=2.4;ra=.9;bob=48}}
   c.translate(0,bob);c.rotate(rot);
   const flash=f.flash>0;
   c.lineCap='round';
   const hipY=-58,shY=-122;
+  const fat=f.fat||0,mus=f.mus||0,tw=30*(1+.7*fat+.5*mus),wk=tw/30,lw=20*(1+.9*fat+.3*mus),aw=15*(1+.8*fat+.7*mus);
+  const armC=mus>.15?ch.skin:ch.shirt;
   // back leg & arm
-  limb(c,-6,hipY,58,ll,20,shade(ch.pants,-.15),ch.shoe,11);
-  limb(c,-14,shY,52,la,15,shade(ch.shirt,-.12),ch.skin,9);
+  limb(c,-6*(1+fat*.7),hipY,58,ll,lw,shade(ch.pants,-.15),ch.shoe,11+fat*3);
+  if(st!=='flex'){limb(c,-14*wk,shY,52,la,aw,mus>.15?shade(ch.skin,-.12):shade(ch.shirt,-.12),ch.skin,9+fat*3+mus*3);
+  if(mus>.05)bulge(c,-14*wk,shY,52,la,mus,shade(ch.skin,-.12))}
   // torso
   c.fillStyle=flash?'#fff':ch.shirt;c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=3;
-  rr(c,-30,shY-8,60,74,16);c.fill();c.stroke();
+  rr(c,-tw,shY-8,tw*2,74,16);c.fill();c.stroke();
   c.save();c.clip();
   if(f.k==='angelos'){c.fillStyle=ch.trim;for(let i=0;i<9;i++){c.beginPath();c.arc(-24+(i%3)*22+(i>2&&i<6?8:0),shY+4+Math.floor(i/3)*22,5,0,7);c.fill()}}
   else if(f.k==='soko'){c.fillStyle=ch.trim;c.save();c.translate(4,shY+48);c.rotate(-.5);for(let i=0;i<3;i++)c.fillRect(i*7,-12+i*-3,4,14+i*3);c.restore()}
   else{c.fillStyle=ch.trim;c.font='900 18px Nunito,sans-serif';c.textAlign='center';c.scale(f.face,1);c.fillText('MO',0,shY+38)}
+  if(mus>.3){c.globalAlpha=Math.min(1,(mus-.3)*2);c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=3;c.beginPath();c.arc(-tw*.42,shY+10,tw*.42,.3,2.8);c.moveTo(tw*.84,shY+16);c.arc(tw*.42,shY+10,tw*.42,.3,2.8);c.stroke();
+    for(let i=0;i<3;i++){c.beginPath();c.moveTo(-9,shY+36+i*9);c.lineTo(-2,shY+36+i*9);c.moveTo(3,shY+36+i*9);c.lineTo(10,shY+36+i*9);c.stroke()}c.globalAlpha=1}
   c.restore();
-  c.fillStyle=ch.pants;rr(c,-28,hipY-6,56,18,8);c.fill();
+  c.fillStyle=ch.pants;rr(c,-tw+2,hipY-6,tw*2-4,18,8);c.fill();
   // front leg
-  limb(c,8,hipY,58,rl,20,ch.pants,ch.shoe,11);
+  limb(c,8*(1+fat*.7),hipY,58,rl,lw,ch.pants,ch.shoe,11+fat*3);
+  // belly
+  if(fat>.03){
+    const jig=1+Math.sin(t*7)*.03*fat,bx=6+10*fat,by=shY+46,brx=tw*.92+8*fat,bry=(22+30*fat)*jig;
+    c.save();c.beginPath();c.ellipse(bx,by,brx,bry,0,0,7);c.fillStyle=flash?'#fff':ch.shirt;c.fill();
+    c.clip();if(fat>.45){c.fillStyle=ch.skin;c.fillRect(bx-brx,by+bry*(1.25-fat*.7),brx*2,bry*2);c.fillStyle='rgba(120,60,40,.6)';c.beginPath();c.ellipse(bx+brx*.2,by+bry*.62,2.5,3.5,0,0,7);c.fill()}
+    c.restore();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=3;c.beginPath();c.ellipse(bx,by,brx,bry,0,0,7);c.stroke();
+  }
   // head
-  const hx=4,hy=shY-58,rx=50,ry=58;
+  const hx=4,hy=shY-58,rx=50*(1+.22*fat),ry=58*(1+.04*fat);
+  if(fat>.4){c.fillStyle=ch.skin;c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=3;c.beginPath();c.ellipse(hx,hy+ry-6,rx*.62,14+fat*8,0,0,Math.PI);c.fill();c.stroke()}
   c.save();c.beginPath();c.ellipse(hx,hy,rx,ry,0,0,7);c.clip();
   const im=faces[f.k];if(im.complete&&im.naturalWidth){const k=Math.max(2*rx/im.naturalWidth,2*ry/im.naturalHeight);const w=im.naturalWidth*k,h=im.naturalHeight*k;c.drawImage(im,hx-w/2,hy-h/2,w,h)}
   if(flash){c.fillStyle='rgba(255,255,255,.55)';c.fillRect(hx-rx,hy-ry,rx*2,ry*2)}
   c.restore();
+  if(fat>.3){c.fillStyle=`rgba(255,110,120,${(fat-.3)*.6})`;c.beginPath();c.arc(hx-rx*.55,hy+20,13,0,7);c.arc(hx+rx*.55,hy+20,13,0,7);c.fill()}
   c.strokeStyle='#14213d';c.lineWidth=4;c.beginPath();c.ellipse(hx,hy,rx,ry,0,0,7);c.stroke();
+  if(fat>.75&&(st==='eat'||st==='idle')){c.fillStyle='#8fd3ff';const yy=hy-ry*.6+((t*40)%30);c.beginPath();c.ellipse(hx+rx*.9,yy,4,6,0,0,7);c.fill()}
   // front arm
-  const hand=limb(c,12,shY,52,ra,15,ch.shirt,ch.skin,10);
+  let hand;
+  if(st==='flex'){const w=Math.sin(t*10)*3;for(const d of[-1,1]){const sx=d*tw*.8,ex=sx+d*(34+mus*8),ey=shY-6+w,fx=ex+d*4,fy=ey-44;
+      c.strokeStyle=armC;c.lineWidth=aw;c.beginPath();c.moveTo(sx,shY+4);c.lineTo(ex,ey);c.lineTo(fx,fy);c.stroke();
+      if(mus>.05){c.fillStyle=ch.skin;c.strokeStyle='rgba(0,0,0,.3)';c.lineWidth=2;c.beginPath();c.ellipse((sx+ex)/2,ey-aw*.35-mus*6,10+mus*10,5+mus*10,0,Math.PI,0);c.fill();c.stroke()}
+      c.fillStyle=ch.skin;c.beginPath();c.arc(fx,fy,10+mus*4,0,7);c.fill();hand=[fx,fy];
+      c.fillStyle=ch.shirt;c.beginPath();c.arc(sx,shY+3,aw*.6,0,7);c.fill()}
+    if(mus>.6){c.fillStyle='#ffe066';for(let i=0;i<4;i++){const a=t*2+i*1.57,r=95;c.save();c.translate(Math.cos(a)*r,shY-30+Math.sin(a)*r*.6);c.rotate(t*3);c.beginPath();for(let j=0;j<8;j++){const rr2=j%2?3:9;c.lineTo(Math.cos(j*.785)*rr2,Math.sin(j*.785)*rr2)}c.fill();c.restore()}}}
+  else{hand=limb(c,12*wk,shY,52,ra,aw,armC,ch.skin,10+fat*3+mus*3);
+  if(mus>.05)bulge(c,12*wk,shY,52,ra,mus,ch.skin);
+  if(mus>.15){c.fillStyle=ch.shirt;c.beginPath();c.arc(12*wk,shY+2,aw*.62,0,7);c.fill();c.beginPath();c.arc(-14*wk,shY+2,aw*.55,0,7);c.fill()}}
   // extras
   if(st==='eat'&&f.eat){c.save();c.translate(hand[0]+8,hand[1]-2);c.rotate(Math.sin(t*14)*.15);drawFood(c,f.eat,40+Math.sin(t*14)*3);c.restore()}
   if(st==='throw'&&!f.fired){c.save();c.translate(hand[0],hand[1]);drawFood(c,opp(f).ch.food,34);c.restore()}
@@ -578,6 +741,11 @@ function drawF(f){
   if(st==='ko'&&!f.koFood){c.fillStyle='#fff';c.font='900 22px Nunito';for(let i=0;i<3;i++){c.save();c.translate(hx+Math.cos(t*4+i*2.1)*40,hy-60+Math.sin(t*4+i*2.1)*10);c.fillText('★',0,0);c.restore()}}
   if(st==='ko'&&f.koFood){c.save();c.translate(hand[0],hand[1]);drawFood(c,f.eat,34);c.restore()}
   c.restore();
+}
+function bulge(c,x,y,len,ang,mus,col){
+  const k=.42,bx=x+Math.cos(ang)*len*k,by=y+Math.sin(ang)*len*k;
+  c.save();c.translate(bx,by);c.rotate(ang);c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=2;
+  c.beginPath();c.ellipse(0,-2*mus,13+mus*9,8+mus*9,0,0,7);c.fill();c.stroke();c.restore();
 }
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const m=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return`rgb(${m(r)},${m(g)},${m(b)})`}
 
@@ -671,6 +839,7 @@ function frame(now){
   X.setTransform(sc*dpr,0,0,sc*dpr,(ox+sx*sc)*dpr,(oy+sy*sc)*dpr);
   if(bg)X.drawImage(bg,0,0);
   if(mode==='tap'&&T){tapFrame(paused?0:dt)}
+  else if(mode==='feed'&&FD){feedFrame(dt)}
   else if(mode!=='menu'&&F[0]){
     const run=mode==='fight'&&!paused&&!(document.getElementById('rot').classList.contains('on'));
     const d=run?dt:0;
